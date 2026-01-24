@@ -1,10 +1,13 @@
 package com.company.invoice_idp.controller;
 
+import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
 import com.company.invoice_idp.ocr.OcrTextExtractor;
 import com.company.invoice_idp.util.PdfTextExtractor;
 import com.company.invoice_idp.model.Invoice;
 import com.company.invoice_idp.model.InvoiceStatus;
 import com.company.invoice_idp.repository.InvoiceRepository;
+import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,11 +18,21 @@ import java.io.File;
 @RequestMapping("/api/invoices")
 public class InvoiceController {
 
+    private final InvoiceProcessingOrchestrator orchestrator;
     private final InvoiceRepository invoiceRepository;
 
-    public InvoiceController(InvoiceRepository invoiceRepository) {
+
+    public InvoiceController (InvoiceRepository invoiceRepository, InvoiceProcessingOrchestrator orchestrator) {
         this.invoiceRepository = invoiceRepository;
+        this.orchestrator = orchestrator;
     }
+
+    @PostMapping("/{id}/process")
+    public ResponseEntity<String> processInvoice(@PathVariable Long id) {
+        orchestrator.process(id);
+        return ResponseEntity.ok("Invoice processing completed");
+    }
+
 
     @PostMapping("/upload")
     public ResponseEntity<String> uploadInvoice(

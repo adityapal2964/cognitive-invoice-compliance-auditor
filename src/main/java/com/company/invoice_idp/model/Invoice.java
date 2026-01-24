@@ -19,6 +19,7 @@ public class Invoice {
     private Double totalAmount;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
     private InvoiceStatus status;
 }
 
