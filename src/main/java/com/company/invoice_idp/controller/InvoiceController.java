@@ -1,8 +1,6 @@
 package com.company.invoice_idp.controller;
 
 import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
-import com.company.invoice_idp.ocr.OcrTextExtractor;
-import com.company.invoice_idp.util.PdfTextExtractor;
 import com.company.invoice_idp.model.Invoice;
 import com.company.invoice_idp.model.InvoiceStatus;
 import com.company.invoice_idp.repository.InvoiceRepository;
@@ -13,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/invoices")
@@ -33,59 +32,48 @@ public class InvoiceController {
         return ResponseEntity.ok("Invoice processing completed");
     }
 
-
     @PostMapping("/upload")
-    public ResponseEntity<String> uploadInvoice(
-            @RequestParam("file") MultipartFile file) {
+public ResponseEntity<String> uploadInvoice(
+        @RequestParam("file") MultipartFile file) {
 
-        System.out.println(">>> uploadInvoice() endpoint HIT");
+    System.out.println(">>> uploadInvoice() endpoint HIT");
 
-        // 1️⃣ Validations
-        if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body("File is empty");
-        }
-
-        if (file.getOriginalFilename() == null ||
-                !file.getOriginalFilename().toLowerCase().endsWith(".pdf")) {
-            return ResponseEntity.badRequest().body("Only PDF files are allowed");
-        }
-
-        // 2️⃣ Extract raw text from PDF
-String extractedText;
-
-try {
-    // First try normal PDF text extraction
-    extractedText = PdfTextExtractor.extractText(file.getInputStream());
-
-    if (extractedText == null || extractedText.trim().length() < 10) {
-        System.out.println(">>> PDF text empty or too small. Running OCR...");
-        extractedText = OcrTextExtractor.extractText(file.getInputStream());
+    // 1️⃣ Basic validations
+    if (file.isEmpty()) {
+        return ResponseEntity.badRequest().body("File is empty");
     }
 
-} catch (Exception e) {
-    e.printStackTrace();
-    return ResponseEntity.internalServerError()
-            .body("Failed to read PDF content");
-}
+    if (file.getOriginalFilename() == null ||
+            !file.getOriginalFilename().toLowerCase().endsWith(".pdf")) {
+        return ResponseEntity.badRequest().body("Only PDF files are allowed");
+    }
 
+    try {
+        // 2️⃣ Save file to disk
+        String uploadDir = "/tmp/invoices"; // choose a proper path later
+        new File(uploadDir).mkdirs();
 
-        // 🔍 Log extracted text
-        System.out.println("========== EXTRACTED PDF TEXT ==========");
-        System.out.println("Text Length: " + extractedText.length());
-        System.out.println(extractedText);
-        System.out.println("========================================");
+        String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+        File savedFile = new File(uploadDir, fileName);
 
-        // 4️⃣ Save invoice
+        file.transferTo(savedFile);
+
+        // 3️⃣ Create invoice metadata ONLY
         Invoice invoice = new Invoice();
-        invoice.setVendorName("UNKNOWN");
-        invoice.setInvoiceNumber("PENDING");
-        invoice.setTotalAmount(0.0);
         invoice.setStatus(InvoiceStatus.UPLOADED);
+        invoice.setFilePath(savedFile.getAbsolutePath());
 
         invoiceRepository.save(invoice);
 
         return ResponseEntity.ok(
-                "Invoice uploaded & text extracted. ID = " + invoice.getId()
+                "Invoice uploaded successfully. ID = " + invoice.getId()
         );
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        return ResponseEntity.internalServerError()
+                .body("Failed to upload invoice");
     }
+}
+    
 }

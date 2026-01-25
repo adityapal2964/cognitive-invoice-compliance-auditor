@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import com.company.invoice_idp.exception.InvoiceValidationException;
 import com.company.invoice_idp.model.Invoice;
 import com.company.invoice_idp.model.InvoiceStatus;
+import com.company.invoice_idp.model.dto.ExtractionResult;
 import com.company.invoice_idp.repository.InvoiceRepository;
 import com.company.invoice_idp.service.extraction.InvoiceExtractionService;
 import com.company.invoice_idp.service.validation.InvoiceValidationService;
@@ -42,10 +43,14 @@ public class InvoiceProcessingOrchestrator {
             invoiceRepository.save(invoice);
             
             // 3.Extraction
-            extractionService.extract(invoice);
+            ExtractionResult result = extractionService.extract(invoice.getFilePath());
 
+            // 4 Populate fiels
+            invoice.setInvoiceNumber(result.getInvoiceNumber());
+            invoice.setVendorName(result.getVendorName());
+            invoice.setTotalAmount(result.getTotalAmount());
             
-            // 4. Mark process success
+            // 5. Mark process success
             invoice.setStatus(InvoiceStatus.PROCESSED);
             invoiceRepository.save(invoice);
         } catch (InvoiceValidationException e) {
