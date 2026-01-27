@@ -1,5 +1,6 @@
 package com.company.invoice_idp.controller;
 
+import com.company.invoice_idp.service.InvoiceRetryService;
 import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
 import com.company.invoice_idp.model.Invoice;
 import com.company.invoice_idp.model.InvoiceStatus;
@@ -12,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.math.BigDecimal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/invoices")
@@ -19,11 +21,15 @@ public class InvoiceController {
 
     private final InvoiceProcessingOrchestrator orchestrator;
     private final InvoiceRepository invoiceRepository;
+    private final InvoiceRetryService invoiceRetryService;
 
 
-    public InvoiceController (InvoiceRepository invoiceRepository, InvoiceProcessingOrchestrator orchestrator) {
+    public InvoiceController (InvoiceRepository invoiceRepository,
+            InvoiceProcessingOrchestrator orchestrator,
+            InvoiceRetryService invoiceRetryService) {
         this.invoiceRepository = invoiceRepository;
         this.orchestrator = orchestrator;
+        this.invoiceRetryService = invoiceRetryService;
     }
 
     @PostMapping("/{id}/process")
@@ -32,8 +38,20 @@ public class InvoiceController {
         return ResponseEntity.ok("Invoice processing completed");
     }
 
+    @PostMapping("/{id}/retry")
+    public ResponseEntity<?> retryInoice(@PathVariable Long id){
+        Invoice invoice = invoiceRetryService.retry(id);
+        return ResponseEntity.ok(
+            Map.of(
+                "message", "Invoice reset succesfully, ready for preprocessing.",
+                "InvoiceId: ", invoice.getId(),
+                "retryCount: ", invoice.getRetryCount()
+            )
+        );
+    }
+
     @PostMapping("/upload")
-public ResponseEntity<String> uploadInvoice(
+    public ResponseEntity<String> uploadInvoice(
         @RequestParam("file") MultipartFile file) {
 
     System.out.println(">>> uploadInvoice() endpoint HIT");
@@ -47,6 +65,7 @@ public ResponseEntity<String> uploadInvoice(
             !file.getOriginalFilename().toLowerCase().endsWith(".pdf")) {
         return ResponseEntity.badRequest().body("Only PDF files are allowed");
     }
+
 
     try {
         // 2️⃣ Save file to disk

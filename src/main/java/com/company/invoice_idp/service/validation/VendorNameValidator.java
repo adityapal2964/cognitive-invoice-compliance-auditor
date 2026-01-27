@@ -3,7 +3,7 @@ package com.company.invoice_idp.service.validation;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
-import com.company.invoice_idp.exception.InvoiceValidationException;
+import com.company.invoice_idp.exception.BusinessValidationException;
 import com.company.invoice_idp.model.Invoice;
 
 @Component
@@ -14,7 +14,7 @@ public class VendorNameValidator implements BusinessInvoiceValidator{
     public void validate(Invoice invoice){
         if(invoice.getVendorName() == null ||
             invoice.getVendorName().isBlank()){
-                throw new InvoiceValidationException("Vendor name is missing.");
+                throw new BusinessValidationException("Vendor name is missing.");
             }
     }
 }

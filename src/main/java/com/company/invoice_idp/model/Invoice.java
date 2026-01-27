@@ -1,6 +1,7 @@
 package com.company.invoice_idp.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
 import lombok.Data;
@@ -27,5 +28,14 @@ public class Invoice {
 
     @Column(nullable = false)
     private String filePath;
+
+    @Column(name = "failure_reason", length =500)
+    private String failureReason;
+
+    @Column(name = "failed_at")
+    private LocalDateTime failedAt;
+
+    @Column(name = "retry_count")
+    private int retryCount;
 }
 
