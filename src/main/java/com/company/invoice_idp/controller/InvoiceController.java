@@ -6,10 +6,12 @@ import com.company.invoice_idp.model.Invoice;
 import com.company.invoice_idp.model.InvoiceStatus;
 import com.company.invoice_idp.repository.InvoiceRepository;
 import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
+import com.company.invoice_idp.model.DocumentType;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
 
 import java.io.File;
 import java.math.BigDecimal;
@@ -52,7 +54,8 @@ public class InvoiceController {
 
     @PostMapping("/upload")
     public ResponseEntity<String> uploadInvoice(
-        @RequestParam("file") MultipartFile file) {
+        @RequestParam("file") MultipartFile file,
+        @RequestParam("documentType") DocumentType documentType) {
 
     System.out.println(">>> uploadInvoice() endpoint HIT");
 
@@ -65,6 +68,7 @@ public class InvoiceController {
             !file.getOriginalFilename().toLowerCase().endsWith(".pdf")) {
         return ResponseEntity.badRequest().body("Only PDF files are allowed");
     }
+
 
 
     try {
@@ -81,6 +85,8 @@ public class InvoiceController {
         Invoice invoice = new Invoice();
         invoice.setStatus(InvoiceStatus.UPLOADED);
         invoice.setFilePath(savedFile.getAbsolutePath());
+
+        invoice.setDocumentType(documentType);
 
         invoiceRepository.save(invoice);
 
