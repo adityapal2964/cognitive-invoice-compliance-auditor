@@ -11,6 +11,10 @@ import lombok.Data;
 @Data
 public class Invoice {
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DocumentType documentType;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
