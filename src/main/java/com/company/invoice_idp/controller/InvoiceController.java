@@ -7,6 +7,8 @@ import com.company.invoice_idp.model.InvoiceStatus;
 import com.company.invoice_idp.repository.InvoiceRepository;
 import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
 import com.company.invoice_idp.model.DocumentType;
+import com.company.invoice_idp.service.AsyncDocumentProcessingService;
+
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,20 +26,28 @@ public class InvoiceController {
     private final InvoiceProcessingOrchestrator orchestrator;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceRetryService invoiceRetryService;
+    private final AsyncDocumentProcessingService asyncDocumentProcessingService;
 
 
     public InvoiceController (InvoiceRepository invoiceRepository,
             InvoiceProcessingOrchestrator orchestrator,
-            InvoiceRetryService invoiceRetryService) {
+            InvoiceRetryService invoiceRetryService, AsyncDocumentProcessingService asyncDocumentProcessingService) {
         this.invoiceRepository = invoiceRepository;
         this.orchestrator = orchestrator;
         this.invoiceRetryService = invoiceRetryService;
+        this.asyncDocumentProcessingService = asyncDocumentProcessingService;
     }
 
     @PostMapping("/{id}/process")
     public ResponseEntity<String> processInvoice(@PathVariable Long id) {
         orchestrator.process(id);
         return ResponseEntity.ok("Invoice processing completed");
+    }
+
+    @PostMapping("/{id}/process-async")
+    public ResponseEntity<String> processAsync(@PathVariable long id){
+        asyncDocumentProcessingService.processAsync(id);
+        return ResponseEntity.accepted().body("Document processing started asynchronously.");
     }
 
     @PostMapping("/{id}/retry")
