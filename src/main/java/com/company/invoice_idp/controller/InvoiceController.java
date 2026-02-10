@@ -2,10 +2,13 @@ package com.company.invoice_idp.controller;
 
 import com.company.invoice_idp.service.InvoiceRetryService;
 import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
+
+import io.micrometer.core.instrument.MeterRegistry;
+
 import com.company.invoice_idp.model.Invoice;
 import com.company.invoice_idp.model.InvoiceStatus;
 import com.company.invoice_idp.repository.InvoiceRepository;
-import com.company.invoice_idp.service.orchestrator.InvoiceProcessingOrchestrator;
+
 import com.company.invoice_idp.model.DocumentType;
 import com.company.invoice_idp.service.AsyncDocumentProcessingService;
 
@@ -16,7 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 
 import java.io.File;
-import java.math.BigDecimal;
+
 import java.util.Map;
 
 @RestController
@@ -27,25 +30,37 @@ public class InvoiceController {
     private final InvoiceRepository invoiceRepository;
     private final InvoiceRetryService invoiceRetryService;
     private final AsyncDocumentProcessingService asyncDocumentProcessingService;
+    private final MeterRegistry meterRegistry;
 
 
     public InvoiceController (InvoiceRepository invoiceRepository,
             InvoiceProcessingOrchestrator orchestrator,
-            InvoiceRetryService invoiceRetryService, AsyncDocumentProcessingService asyncDocumentProcessingService) {
+            InvoiceRetryService invoiceRetryService, AsyncDocumentProcessingService asyncDocumentProcessingService, MeterRegistry meterRegistry) {
         this.invoiceRepository = invoiceRepository;
         this.orchestrator = orchestrator;
         this.invoiceRetryService = invoiceRetryService;
         this.asyncDocumentProcessingService = asyncDocumentProcessingService;
+        this.meterRegistry = meterRegistry;
     }
 
     @PostMapping("/{id}/process")
     public ResponseEntity<String> processInvoice(@PathVariable Long id) {
+        meterRegistry.counter(
+            "document.processing.invocations",
+            "execution", "SYNC",
+            "documentType", "INVOICE"
+        ).increment();
         orchestrator.process(id);
         return ResponseEntity.ok("Invoice processing completed");
     }
 
     @PostMapping("/{id}/process-async")
     public ResponseEntity<String> processAsync(@PathVariable long id){
+        meterRegistry.counter(
+            "document.processing.invocations",
+            "execution", "ASYNC",
+            "documentType", "INVOICE"
+        ).increment();
         asyncDocumentProcessingService.processAsync(id);
         return ResponseEntity.accepted().body("Document processing started asynchronously.");
     }
