@@ -1,4 +1,6 @@
-🧠 SYSTEM OVERVIEW
+# Intelligent Document Processing System
+
+## 🧠 SYSTEM OVERVIEW
 This project is an enterprise-grade Intelligent Document Processing (IDP) backend system built using:
 * Java 17
 * Spring Boot
@@ -13,7 +15,7 @@ The system is designed with the following principles:
 * Strict separation of concerns
 AI integration is being introduced only after the system reached architectural maturity.
 
-🏗️ HIGH-LEVEL ARCHITECTURE
+## 🏗️ HIGH-LEVEL ARCHITECTURE
 
 Controller Layer
     ↓
@@ -34,7 +36,7 @@ ExtractionCoordinator
     └── Selection Policy
 
 
-🔄 CORE WORKFLOW (CURRENT PRODUCTION FLOW)
+## 🔄 CORE WORKFLOW (CURRENT PRODUCTION FLOW)
 
 POST /api/invoices/upload
     ↓
@@ -56,9 +58,9 @@ Steps:
 8. Status → PROCESSED / FAILED
 
 
-🧱 EXISTING COMPONENTS 
+## 🧱 EXISTING COMPONENTS 
 
-📌 1. Invoice Entity
+### 📌 1. Invoice Entity
 Fields:
 * id
 * filePath
@@ -69,14 +71,14 @@ Fields:
 * failureReason
 * retryCount
 
-📌 2. State Machine
+### 📌 2. State Machine
 
 UPLOADED → PROCESSING → PROCESSED
                       → FAILED
 
 Invalid transitions are blocked.
 
-📌 3. Rule-Based Extraction
+### 📌 3. Rule-Based Extraction
 Service:
 
 RuleBasedInvoiceExtractionService
@@ -92,7 +94,7 @@ Example:
 Pattern.compile("(?i)(total amount|grand total)...")
 
 
-📌 4. InvoiceProcessingOrchestrator
+### 📌 4. InvoiceProcessingOrchestrator
 Key responsibilities:
 
 public void process(Long invoiceId)
@@ -108,14 +110,14 @@ Steps:
 * Persist
 * Handle failure via FailureService
 
-📌 5. Failure Handling
+### 📌 5. Failure Handling
 * Failure always persisted
 * Uses REQUIRES_NEW transaction
 * Failure reasons:
     * BUSINESS_VALIDATION_FAILED
     * INTERNAL_SERVER_ERROR
 
-📌 6. Retry System
+### 📌 6. Retry System
 Endpoint:
 
 POST /api/invoices/{id}/retry
@@ -126,7 +128,7 @@ Rules:
 * Clear failure metadata
 * Increment retry count
 
-📌 7. Observability 
+### 📌 7. Observability 
 Metrics:
 * document.processing.invocations
 * document.processing.duration
@@ -137,10 +139,10 @@ All metrics:
 * Prometheus compatible
 * No dynamic cardinality
 
-🚧 CURRENT STATE (DAY 12 — IN PROGRESS)
+## 🚧 CURRENT STATE (IN PROGRESS)
 You are implementing AI Shadow Mode Integration.
 
-🧠 NEW ARCHITECTURE (DAY 12+)
+### 🧠 NEW ARCHITECTURE 
 
 📦 New Packages
 
@@ -152,7 +154,7 @@ service.normalization
 metrics
 
 
-📌 1. New Data Model
+### 📌 1. New Data Model
 ExtractionResult (NEW)
 
 Map<String, Object> extractedData
@@ -180,7 +182,7 @@ RULE
 AI
 
 
-📌 2. Normalization Layer
+### 📌 2. Normalization Layer
 StandardNormalizationService
 Responsibilities:
 * Copy raw data
@@ -197,7 +199,7 @@ CurrencyNormalizer
 DateNormalizer
 * Parse to LocalDate
 
-📌 3. Extraction Engines
+### 📌 3. Extraction Engines
 RuleBasedExtractionEngine
 * Wraps existing logic
 * Outputs new ExtractionResult
@@ -210,7 +212,7 @@ modelVersion = "mock-v1"
 
 No real AI yet.
 
-📌 4. ExtractionCoordinator
+### 📌 4. ExtractionCoordinator
 Core logic:
 
 ruleRaw = ruleEngine.extract()
@@ -227,14 +229,14 @@ return ruleClean
 
 Rule is authoritative.
 
-📌 5. SelectionPolicy (Shadow Mode)
+### 📌 5. SelectionPolicy (Shadow Mode)
 * Compares normalized results
 * Records:
     * match
     * mismatch
 * Does NOT change output
 
-📌 6. Metrics Layer
+### 📌 6. Metrics Layer
 ExtractionMetrics:
 * extraction.match
 * extraction.mismatch
@@ -243,7 +245,7 @@ ExtractionMetrics:
 
 
 
-🔜 FUTURE PHASES
+### 🔜 FUTURE PHASES
 Phase 2 — Assist Mode
 * AI fills missing fields
 Phase 3 — Confidence Selection
@@ -253,7 +255,7 @@ Phase 4 — Real AI Integration
 * Timeout + retry
 * Circuit breaker
 
-🧠 FINAL SYSTEM CHARACTERISTICS
+### 🧠 FINAL SYSTEM CHARACTERISTICS
 You now have a system that is:
 * Deterministic
 * Observable
@@ -263,7 +265,7 @@ You now have a system that is:
 * Testable
 * Incrementally evolvable
 
-🏁 FINAL NOTE
+## 🏁 FINAL NOTE
 This is no longer just a backend.
 Its a 
 Document Intelligence Platform
